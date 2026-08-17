@@ -1,0 +1,4 @@
+data/raw/synthetic_network_traffic.csv filter=lfs diff=lfs merge=lfs -text
+data/processed/preprocessed_data.csv filter=lfs diff=lfs merge=lfs -text
+data/processed/anis-preprocessed_data.csv filter=lfs diff=lfs merge=lfs -text
+data/model/model-anis-v.pkl filter=lfs diff=lfs merge=lfs -text
