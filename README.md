@@ -1,61 +1,60 @@
-# Machine Learning for Early Cyberattack Detection Introduction
+# Network Traffic Anomaly Detection
 
-This project aims to develop a robust and interpretable machine learning model for early detection of cyberattacks within network systems. By analyzing network traffic data and identifying patterns associated with malicious activities, the model strives to improve network security and prevent potential cyber threats.
+A supervised machine learning pipeline for detecting anomalous and malicious network flows (port scans, SYN/UDP floods, data exfiltration, and brute-force attempts) in imbalanced traffic data.
+
+## Overview
+
+Network intrusion datasets are heavily skewed toward benign traffic (~95%+ normal flows), which causes standard classifiers without class weighting to predict only the majority class (high accuracy, zero recall/F1 on attacks). This project addresses that with:
+
+- **Leakage-free preprocessing**: `SimpleImputer`, `StandardScaler`, and `OneHotEncoder` are fit strictly on the training split after a stratified train/test split.
+- **Per-flow feature engineering**: Derives packet/byte ratios (`bytes_per_packet_sent`, `bytes_per_packet_recv`, `byte_ratio`, `packet_ratio`), throughput rates (`bytes_per_sec`, `packets_per_sec`), and privileged destination port indicators.
+- **Class-balanced training**: Supports `RandomForestClassifier(class_weight="balanced")`, `XGBClassifier(scale_pos_weight=...)`, and `SVC(class_weight="balanced")`.
 
 ## Project Structure
 
-```markdown
-├── data
-│   ├── raw  # Store the original, unprocessed network traffic data
-│   ├── processed  # Store the preprocessed and transformed data
-│   └── models  # Save trained model files for later use
-├── src
-│   ├── config.py  # Configuration settings (file paths, parameters)
-│   ├── utils.py  # Utility functions for data loading, preprocessing, etc.
-│   ├── features.py  # Feature engineering functions
-│   ├── model.py  # Model training and prediction functions
-│   └── main.py  # Main script to orchestrate the workflow
-├── tests  # Unit tests for different modules
-├── notebooks  # Jupyter notebooks for experimentation and analysis (optional)
-├── docs  # Documentation files (e.g., README, usage guide)
-└── requirements.txt  # List of project dependencies
 ```
+├── data/
+│   ├── raw/                        # Synthetic network-flow dataset (50,000 flows)
+│   └── model/                      # Saved trained model artifact
+├── notebooks/
+│   └── Cyberattack_detection_on_network_systems.ipynb
+├── src/
+│   ├── config.py                   # Paths, feature lists, and hyperparameters
+│   ├── generate_data.py            # Synthetic network-flow generator
+│   ├── features.py                 # Per-flow feature engineering
+│   ├── utils.py                    # Data loading, stratified split, preprocessing
+│   ├── model.py                    # Model training, prediction, serialization
+│   └── main.py                     # End-to-end training and evaluation entrypoint
+├── test/
+│   └── test_pipeline.py
+└── requirements.txt
+```
+
+## Results
+
+Evaluated on a stratified 20% holdout split (10,000 flows, 524 anomalies) of `data/raw/synthetic_network_traffic.csv` using `RandomForestClassifier(class_weight="balanced")`:
+
+| Metric | Score |
+|---|---|
+| Accuracy | 0.9950 |
+| Precision (Anomaly) | 0.9702 |
+| Recall (Anomaly) | 0.9332 |
+| F1 Score (Anomaly) | 0.9514 |
+| ROC-AUC | 0.9697 |
+| PR-AUC | 0.9458 |
 
 ## Getting Started
 
-### Prerequisites
+```bash
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 
-- Python 3.x
-- Install required libraries: pip install -r requirements.txt
+# Generate dataset (if needed) and run training + evaluation
+python -m src.generate_data
+python -m src.main
+```
 
-### Data Preparation
+## Dataset Note
 
-- Place raw network traffic data files (e.g., CSV) in the `data/raw` directory.
-- Review and modify `src/config.py` to set file paths, model parameters, etc.
-
-### Running the Code:
-
-- Execute the main script: `python src/main.py`
-- This will initiate data loading, preprocessing, model training, and evaluation.
-
-## Key Features
-
-- **Feature Engineering:** Extract informative features from network traffic data, including flow statistics, packet-level information, and time-series features.
-- **Model Selection:** Explore and implement various machine learning algorithms such as SVM, Random Forests, or Neural Networks.
-- **Evaluation:** Assess model performance using accuracy, precision, recall, F1 score, and AUC-ROC metrics.
-- **Interpretability:** Employ techniques to understand model decisions and identify key features contributing to predictions.
-
-## Potential Enhancements
-
-- **Anomaly Detection Techniques:** Explore unsupervised learning algorithms to detect deviations from normal network behavior.
-- **Real-time Detection:** Implement the model in a real-time setting for continuous monitoring and timely alerts.
-- **Explainable AI (XAI):** Integrate XAI methods to provide human-understandable explanations for model predictions.
-- **Threat Intelligence Integration:** Incorporate threat intelligence feeds to stay updated on emerging threats and improve model adaptability.
-
-## Acknowledgements
-
-The dataset was created for educational and illustrative purposes and does not represent real-world network traffic data. It was generated using synthetic data generation techniques.
-
-## License Information
-
-- This project is intended for educational and demonstration purposes. The specific license is not provided.
+`data/raw/synthetic_network_traffic.csv` is synthetically generated (`src/generate_data.py`) to model normal traffic alongside four anomaly profiles (floods, port scans, exfiltration, and brute-force connections) with ~0.3% label noise.
